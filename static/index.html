@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Планировщик Задач</title>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-8">
+    <div class="max-w-2xl mx-auto bg-white p-6 rounded-lg shadow-md">
+        <h1 class="text-2xl font-bold mb-6 text-center text-indigo-600">Умный Планировщик</h1>
+        
+        <div class="mb-8 flex flex-col gap-4">
+            <input id="title" type="text" placeholder="Заголовок" class="border p-2 rounded w-full">
+            <textarea id="desc" placeholder="Описание (умный анализ определит категорию)" class="border p-2 rounded w-full"></textarea>
+            <button onclick="addTask()" class="bg-indigo-500 text-white py-2 px-4 rounded hover:bg-indigo-600">Добавить задачу</button>
+        </div>
+
+        <div id="taskList" class="space-y-4"></div>
+    </div>
+
+    <script>
+        async function loadTasks() {
+            const res = await axios.get('/tasks/');
+            const list = document.getElementById('taskList');
+            list.innerHTML = '';
+            res.data.forEach(task => {
+                const div = document.createElement('div');
+                div.className = `p-4 border rounded flex justify-between items-center ${task.ispolneno ? 'bg-green-50' : 'bg-white'}`;
+                div.innerHTML = `
+                    <div>
+                        <h3 class="font-bold ${task.ispolneno ? 'line-through text-gray-500' : ''}">${task.zagolovok}</h3>
+                        <p class="text-sm text-gray-600">${task.opisanie}</p>
+                        <span class="text-xs font-semibold px-2 py-1 bg-indigo-100 text-indigo-700 rounded mt-1 inline-block">
+                            ${task.kategoriya} (${task.vremya_minut} мин)
+                        </span>
+                    </div>
+                    <div class="flex gap-2">
+                        ${!task.ispolneno ? `<button onclick="completeTask(${task.id})" class="text-green-600 text-sm font-bold">✓</button>` : ''}
+                        <button onclick="deleteTask(${task.id})" class="text-red-500 text-sm font-bold">✕</button>
+                    </div>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        async function addTask() {
+            const zagolovok = document.getElementById('title').value;
+            const opisanie = document.getElementById('desc').value;
+            if (!zagolovok || !opisanie) return alert("Заполни все поля");
+            
+            await axios.post('/tasks/', { zagolovok, opisanie });
+            document.getElementById('title').value = '';
+            document.getElementById('desc').value = '';
+            loadTasks();
+        }
+
+        async function completeTask(id) {
+            await axios.patch(`/tasks/${id}`);
+            loadTasks();
+        }
+
+        async function deleteTask(id) {
+            await axios.delete(`/tasks/${id}`);
+            loadTasks();
+        }
+
+        loadTasks();
+    </script>
+</body>
+</html>
